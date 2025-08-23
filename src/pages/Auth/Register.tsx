@@ -23,6 +23,17 @@ const Register: React.FC = () => {
 
   const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
 
+  const bloodTypeMap: Record<string, string> = {
+    'A+': 'A_POSITIVE',
+    'A-': 'A_NEGATIVE',
+    'B+': 'B_POSITIVE',
+    'B-': 'B_NEGATIVE',
+    'AB+': 'AB_POSITIVE',
+    'AB-': 'AB_NEGATIVE',
+    'O+': 'O_POSITIVE',
+    'O-': 'O_NEGATIVE'
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     setFormData({
       ...formData,
@@ -34,10 +45,14 @@ const Register: React.FC = () => {
     e.preventDefault();
     setError('');
     setIsLoading(true);
-
+  
     try {
       console.log('Registration form submitted');
-      await register(formData);
+      // map bloodType to backend enum before sending
+      const mappedBloodType = bloodTypeMap[formData.bloodType] ?? formData.bloodType;
+      const payload = { ...formData, bloodType: mappedBloodType };
+      console.log('Register payload:', payload);
+      await register(payload as any);
       console.log('Registration successful, navigating to dashboard');
       navigate('/dashboard');
     } catch (error) {
