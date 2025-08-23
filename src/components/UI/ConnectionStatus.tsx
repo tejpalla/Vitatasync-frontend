@@ -12,9 +12,10 @@ const ConnectionStatus: React.FC = () => {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${localStorage.getItem('authToken')}`,
           },
         });
-        
+
         if (response.ok || response.status === 401) {
           // 401 is expected without auth token, but means API is running
           setApiStatus('connected');
