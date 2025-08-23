@@ -21,17 +21,30 @@ export const useAuth = () => {
   return context;
 };
 
+function safeJSONParse<T>(str: string | null): T | null {
+  if (!str) return null;
+  try {
+    return JSON.parse(str) as T;
+  } catch {
+    console.warn("Invalid JSON in localStorage:", str);
+    return null;
+  }
+}
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const token = localStorage.getItem('authToken');
-    const savedUser = localStorage.getItem('user');
-    
+    const savedUser = safeJSONParse<User>(localStorage.getItem('user'));
+
     if (token && savedUser) {
-      setUser(JSON.parse(savedUser));
+      setUser(savedUser);
+    } else {
+      localStorage.removeItem('user'); // cleanup bad JSON
     }
+
     setIsLoading(false);
   }, []);
 
@@ -41,7 +54,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const response = await authAPI.login(credentials);
       console.log('Login response:', response);
       localStorage.setItem('authToken', response.token);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      localStorage.setItem('user', JSON.stringify(response.user || null));
       setUser(response.user);
     } catch (error) {
       console.error('Login error:', error);
@@ -55,7 +68,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const response = await authAPI.register(userData);
       console.log('Registration response:', response);
       localStorage.setItem('authToken', response.token);
-      localStorage.setItem('user', JSON.stringify(response.user));
+      localStorage.setItem('user', JSON.stringify(response.user || null));
       setUser(response.user);
     } catch (error) {
       console.error('Registration error:', error);
