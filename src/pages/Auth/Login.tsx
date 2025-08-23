@@ -23,7 +23,8 @@ const Login: React.FC = () => {
       console.log('Login form submitted');
       await login({ email, password });
       console.log('Login successful, navigating to dashboard');
-      navigate('/dashboard');
+      navigate("/dashboard"); // ✅ only after user is set
+      
     } catch (error) {
       console.error('Login failed:', error);
       if (error instanceof Error) {

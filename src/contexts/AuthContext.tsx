@@ -54,8 +54,24 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const response = await authAPI.login(credentials);
       console.log('Login response:', response);
       localStorage.setItem('authToken', response.token);
-      localStorage.setItem('user', JSON.stringify(response.user || null));
-      setUser(response.user);
+      
+          // Construct user object from response
+      const userObj: User = {
+      id: -1, // placeholder
+      name: response.email.split('@')[0], // derive name from email
+      email: response.email,
+      phone: '',
+      bloodType: '',
+      role: response.role as User['role'],
+      city: '',
+      isAvailable: true
+      };
+
+      localStorage.setItem('user', JSON.stringify(userObj));
+      console.log("Login response:", response);
+      console.log("user-object", userObj);
+      setUser(userObj);
+
     } catch (error) {
       console.error('Login error:', error);
       throw new Error('Login failed');

@@ -8,7 +8,7 @@ interface ProtectedRouteProps {
 }
 
 const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, roles }) => {
-  const { user, isLoading } = useAuth();
+  const { user, isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return (
@@ -18,11 +18,21 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, roles }) => {
     );
   }
 
+  // if (!isAuthenticated) {
+  //   console.log("ProtectedRoute: not authenticated, redirecting...");
+  //   return <Navigate to="/login" replace />;
+  // }
+
   if (!user) {
+    console.log("ProtectedRoute: no user, redirecting...");
     return <Navigate to="/login" replace />;
   }
 
-  if (roles && !roles.includes(user.role)) {
+  // if (roles && !roles.includes(user.role)) {
+  //   return <Navigate to="/dashboard" replace />;
+  // }
+  if (roles && user && !roles.includes(user.role)) {
+    console.log("ProtectedRoute: user role does not match required role, redirecting...");
     return <Navigate to="/dashboard" replace />;
   }
 
