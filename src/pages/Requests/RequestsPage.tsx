@@ -27,6 +27,20 @@ const RequestsPage: React.FC = () => {
     requiredBy: ''
   });
 
+  // Map short form like 'B+' or enum 'B_POSITIVE' to backend enum 'B_POSITIVE'
+  function shortBloodToEnum(bt: string | undefined | null): string {
+    const fallback = 'O_POSITIVE';
+    if (!bt) return fallback;
+    const m: Record<string, string> = {
+      'A+': 'A_POSITIVE', 'A_POSITIVE': 'A_POSITIVE', 'A-': 'A_NEGATIVE', 'A_NEGATIVE': 'A_NEGATIVE',
+      'B+': 'B_POSITIVE', 'B_POSITIVE': 'B_POSITIVE', 'B-': 'B_NEGATIVE', 'B_NEGATIVE': 'B_NEGATIVE',
+      'AB+': 'AB_POSITIVE', 'AB_POSITIVE': 'AB_POSITIVE', 'AB-': 'AB_NEGATIVE', 'AB_NEGATIVE': 'AB_NEGATIVE',
+      'O+': 'O_POSITIVE', 'O_POSITIVE': 'O_POSITIVE', 'O-': 'O_NEGATIVE', 'O_NEGATIVE': 'O_NEGATIVE'
+    };
+    const key = bt.toString();
+    return m[key] ?? fallback;
+  }
+
   useEffect(() => {
     fetchRequests();
   }, [statusFilter, urgencyFilter, bloodTypeFilter]);
@@ -63,7 +77,7 @@ const RequestsPage: React.FC = () => {
     try {
       const payload: Partial<TransfusionRequestDto> = {
         patientName: user.name,
-        bloodType: newRequest.bloodType,
+        bloodType: shortBloodToEnum(newRequest.bloodType) as any,
         unitsRequired: Number(newRequest.unitsRequired),
         urgency: newRequest.urgency as any,
         hospitalName: newRequest.hospitalName,
@@ -73,7 +87,8 @@ const RequestsPage: React.FC = () => {
         requiredBy: newRequest.requiredBy
       };
 
-      await transfusionAPI.createRequest(payload as any, user.id);
+      // pass patientId first so the client library sends ?patientId=... (matches backend @RequestParam)
+      await transfusionAPI.createRequest(user.id, payload as any);
       setShowCreateModal(false);
       setNewRequest({ bloodType: '', unitsRequired: 1, urgency: 'MEDIUM', hospitalName: '', hospitalAddress: '', contactNumber: '', medicalReason: '', requiredBy: '' });
       fetchRequests();

@@ -76,8 +76,9 @@ export const userAPI = {
 
 // Transfusion Requests API
 export const transfusionAPI = {
-  createRequest: (data: Partial<TransfusionRequestDto>, patientId: number): Promise<TransfusionRequestDto> =>
-    api.post('/transfusion-requests', { ...data, patientId }).then(res => res.data),
+  // send patientId as query param to match backend: POST /api/transfusion-requests?patientId=123
+  createRequest: (patientId: number, data: Partial<TransfusionRequestDto>): Promise<TransfusionRequestDto> =>
+    api.post(`/transfusion-requests?patientId=${encodeURIComponent(String(patientId))}`, data).then(res => res.data),
   
   getRequests: (params?: { status?: string; urgency?: string; bloodType?: string }): Promise<TransfusionRequestDto[]> =>
     api.get('/transfusion-requests', { params }).then(res => res.data.content || res.data),

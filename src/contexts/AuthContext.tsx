@@ -48,7 +48,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         const profile = await authAPI.getProfile();
         if (profile && profile.user) {
           localStorage.setItem('user', JSON.stringify(profile.user));
-          localStorage.setItem('authToken', profile.token);
+          // if profile returned a token, persist it
+          if (profile && (profile as any).token) {
+            localStorage.setItem('authToken', (profile as any).token as string);
+          }
           setUser(profile.user);
         } else {
           // If server didn't return user, fall back to saved user if valid
@@ -74,39 +77,45 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.log('Attempting login with:', { email: credentials.email });
       const response = await authAPI.login(credentials);
       console.log('Login response:', response);
-      localStorage.setItem('authToken', response.token);
 
-      // Prefer server-provided user object; if missing, fetch profile
+      // store token first so subsequent profile call includes Authorization header
+      if (response.token) {
+        localStorage.setItem('authToken', response.token as string);
+      }
+
+      // Always try to fetch latest authoritative profile from server (preferred)
+      try {
+        const profile = await authAPI.getProfile();
+        if (profile && (profile as any).user) {
+          localStorage.setItem('user', JSON.stringify((profile as any).user));
+          setUser((profile as any).user);
+          return;
+        }
+      } catch (err) {
+        console.warn('Failed to fetch profile immediately after login, will fallback to response.user if present', err);
+      }
+
+      // If profile fetch failed or did not include user, fall back to server-provided response.user
       if (response.user) {
         localStorage.setItem('user', JSON.stringify(response.user));
         setUser(response.user);
       } else {
-        try {
-          const profile = await authAPI.getProfile();
-          if (profile && profile.user) {
-            localStorage.setItem('user', JSON.stringify(profile.user));
-            setUser(profile.user);
-          } else {
-            // Minimal fallback user so UI can still work
-            const userObj: User = {
-              id: -1,
-              name: response.email.split('@')[0],
-              email: response.email,
-              phone: '',
-              bloodType: null,
-              role: (response.role as unknown) as User['role'],
-              city: null,
-              address: null,
-              longitude: null,
-              latitude: null,
-              isAvailable: true,
-            } as unknown as User;
-            localStorage.setItem('user', JSON.stringify(userObj));
-            setUser(userObj);
-          }
-        } catch (err) {
-          console.warn('Failed to fetch profile after login, using minimal user', err);
-        }
+        // final fallback minimal user
+        const userObj: User = {
+          id: -1,
+          name: response.email ? response.email.split('@')[0] : 'unknown',
+          email: response.email,
+          phone: '',
+          bloodType: null,
+          role: (response.role as unknown) as User['role'],
+          city: null,
+          address: null,
+          longitude: null,
+          latitude: null,
+          isAvailable: true,
+        } as unknown as User;
+        localStorage.setItem('user', JSON.stringify(userObj));
+        setUser(userObj);
       }
 
     } catch (error) {
@@ -120,7 +129,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       console.log('Attempting registration with:', { ...userData, password: '[HIDDEN]' });
       const response = await authAPI.register(userData);
       console.log('Registration response:', response);
-      localStorage.setItem('authToken', response.token);
+      if (response.token) {
+        localStorage.setItem('authToken', response.token as string);
+      }
       if (response.user) {
         localStorage.setItem('user', JSON.stringify(response.user));
         setUser(response.user);
