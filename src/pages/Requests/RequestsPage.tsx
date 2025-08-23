@@ -18,11 +18,13 @@ const RequestsPage: React.FC = () => {
 
   const [newRequest, setNewRequest] = useState({
     bloodType: '',
-    requiredUnits: 1,
+    unitsRequired: 1,
     urgency: 'MEDIUM' as 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL',
-    hospital: '',
-    city: '',
-    notes: ''
+    hospitalName: '',
+    hospitalAddress: '',
+    contactNumber: '',
+    medicalReason: '',
+    requiredBy: ''
   });
 
   useEffect(() => {
@@ -30,6 +32,7 @@ const RequestsPage: React.FC = () => {
   }, [statusFilter, urgencyFilter, bloodTypeFilter]);
 
   const fetchRequests = async () => {
+    setIsLoading(true);
     try {
       const params: any = {};
       if (statusFilter) params.status = statusFilter;
@@ -49,20 +52,34 @@ const RequestsPage: React.FC = () => {
     e.preventDefault();
     if (!user) return;
 
+    // basic validation
+    if (!newRequest.bloodType) return alert('Select blood type');
+    if (!newRequest.unitsRequired || Number(newRequest.unitsRequired) <= 0) return alert('Units required must be > 0');
+    if (!newRequest.hospitalName) return alert('Hospital name required');
+    if (!newRequest.requiredBy) return alert('Required by date/time required');
+    const reqDate = new Date(newRequest.requiredBy);
+    if (isNaN(reqDate.getTime()) || reqDate <= new Date()) return alert('Required by must be a future date/time');
+
     try {
-      await transfusionAPI.createRequest(newRequest, user.id);
+      const payload: Partial<TransfusionRequestDto> = {
+        patientName: user.name,
+        bloodType: newRequest.bloodType,
+        unitsRequired: Number(newRequest.unitsRequired),
+        urgency: newRequest.urgency as any,
+        hospitalName: newRequest.hospitalName,
+        hospitalAddress: newRequest.hospitalAddress,
+        contactNumber: newRequest.contactNumber,
+        medicalReason: newRequest.medicalReason,
+        requiredBy: newRequest.requiredBy
+      };
+
+      await transfusionAPI.createRequest(payload as any, user.id);
       setShowCreateModal(false);
-      setNewRequest({
-        bloodType: '',
-        requiredUnits: 1,
-        urgency: 'MEDIUM',
-        hospital: '',
-        city: '',
-        notes: ''
-      });
+      setNewRequest({ bloodType: '', unitsRequired: 1, urgency: 'MEDIUM', hospitalName: '', hospitalAddress: '', contactNumber: '', medicalReason: '', requiredBy: '' });
       fetchRequests();
     } catch (error) {
       console.error('Failed to create request:', error);
+      alert('Failed to create request');
     }
   };
 
@@ -76,9 +93,9 @@ const RequestsPage: React.FC = () => {
   };
 
   const filteredRequests = requests.filter(request =>
-    request.bloodType.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    request.hospital.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    request.city.toLowerCase().includes(searchTerm.toLowerCase())
+    (request.bloodType || '').toString().toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (request.hospitalName || request.hospital || '').toString().toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (request.city || '').toString().toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   if (isLoading) {
@@ -226,8 +243,8 @@ const RequestsPage: React.FC = () => {
                       type="number"
                       min="1"
                       max="20"
-                      value={newRequest.requiredUnits}
-                      onChange={(e) => setNewRequest({...newRequest, requiredUnits: parseInt(e.target.value)})}
+                      value={newRequest.unitsRequired}
+                      onChange={(e) => setNewRequest({...newRequest, unitsRequired: parseInt(e.target.value)})}
                       required
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
                     />
@@ -257,8 +274,8 @@ const RequestsPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
-                    value={newRequest.hospital}
-                    onChange={(e) => setNewRequest({...newRequest, hospital: e.target.value})}
+                    value={newRequest.hospitalName}
+                    onChange={(e) => setNewRequest({...newRequest, hospitalName: e.target.value})}
                     required
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
                     placeholder="Hospital name"
@@ -267,28 +284,52 @@ const RequestsPage: React.FC = () => {
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    City
+                    Hospital Address
                   </label>
                   <input
                     type="text"
-                    value={newRequest.city}
-                    onChange={(e) => setNewRequest({...newRequest, city: e.target.value})}
+                    value={newRequest.hospitalAddress}
+                    onChange={(e) => setNewRequest({...newRequest, hospitalAddress: e.target.value})}
                     required
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
-                    placeholder="City"
+                    placeholder="Address"
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Notes (Optional)
+                    Contact Number
+                  </label>
+                  <input
+                    type="text"
+                    value={newRequest.contactNumber}
+                    onChange={(e) => setNewRequest({...newRequest, contactNumber: e.target.value})}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
+                    placeholder="e.g. +1234567890"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">
+                    Medical Reason (Optional)
                   </label>
                   <textarea
-                    value={newRequest.notes}
-                    onChange={(e) => setNewRequest({...newRequest, notes: e.target.value})}
+                    value={newRequest.medicalReason}
+                    onChange={(e) => setNewRequest({...newRequest, medicalReason: e.target.value})}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
                     rows={3}
                     placeholder="Additional information"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Required By</label>
+                  <input
+                    type="datetime-local"
+                    value={newRequest.requiredBy}
+                    onChange={(e) => setNewRequest({...newRequest, requiredBy: e.target.value})}
+                    required
+                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-red-500"
                   />
                 </div>
 

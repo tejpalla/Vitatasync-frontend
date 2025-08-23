@@ -1,6 +1,6 @@
 import React from 'react';
 import { Clock, MapPin, User, AlertTriangle } from 'lucide-react';
-import { format } from 'date-fns';
+import { format, isValid } from 'date-fns';
 import type { TransfusionRequestDto } from '../../types/api';
 
 interface RequestCardProps {
@@ -51,7 +51,16 @@ const RequestCard: React.FC<RequestCardProps> = ({ request, onViewDetails, onUpd
         </div>
         <div className="flex items-center space-x-2 text-sm text-gray-600">
           <Clock className="w-4 h-4" />
-          <span>{format(new Date(request.createdAt), 'MMM dd, yyyy HH:mm')}</span>
+          <span>{
+            (() => {
+              try {
+                const created = request.createdAt ? new Date(request.createdAt) : null;
+                return created && isValid(created) ? format(created, 'MMM dd, yyyy HH:mm') : 'Unknown';
+              } catch {
+                return 'Unknown';
+              }
+            })()
+          }</span>
         </div>
         <div className="flex items-center space-x-2 text-sm text-gray-600">
           <User className="w-4 h-4" />

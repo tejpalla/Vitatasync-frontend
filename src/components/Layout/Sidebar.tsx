@@ -12,6 +12,7 @@ import {
   AlertTriangle
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { format, isValid, parseISO } from 'date-fns';
 
 const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
@@ -22,17 +23,40 @@ const Sidebar: React.FC = () => {
     navigate('/login');
   };
 
-  const navItems = [
+  // role-specific nav items constructed below
+
+  const adminItems = [
     { to: '/dashboard', icon: Home, label: 'Dashboard' },
     { to: '/requests', icon: Heart, label: 'Blood Requests' },
     { to: '/donors', icon: Users, label: 'Donors' },
     { to: '/responses', icon: Activity, label: 'Responses' },
     { to: '/matching', icon: Droplet, label: 'Matching' },
-    ...(user?.role === 'ADMIN' ? [
-      { to: '/users', icon: UserCircle, label: 'Manage Users' },
-      { to: '/analytics', icon: AlertTriangle, label: 'Analytics' }
-    ] : []),
+    { to: '/users', icon: UserCircle, label: 'Manage Users' },
+    { to: '/analytics', icon: AlertTriangle, label: 'Analytics' },
     { to: '/profile', icon: Settings, label: 'Profile' }
+  ];
+
+  const donorItems = [
+    { to: '/dashboard', icon: Home, label: 'Dashboard' },
+    { to: '/matching', icon: Droplet, label: 'Matching' },
+    { to: '/responses', icon: Activity, label: 'Responses' },
+    { to: '/profile', icon: Settings, label: 'Profile' }
+  ];
+
+  const patientItems = [
+    { to: '/dashboard', icon: Home, label: 'Dashboard' },
+    { to: '/requests', icon: Heart, label: 'My Requests' },
+    { to: '/profile', icon: Settings, label: 'Profile' }
+  ];
+
+  const navItemsByRole = {
+    ADMIN: adminItems,
+    DONOR: donorItems,
+    PATIENT: patientItems
+  } as Record<string, { to: string; icon: any; label: string }[]>;
+
+  const navItemsFinal: { to: string; icon: any; label: string }[] = user ? (navItemsByRole[user.role] || patientItems) : [
+    { to: '/login', icon: Home, label: 'Login' }
   ];
 
   return (
@@ -48,7 +72,7 @@ const Sidebar: React.FC = () => {
 
       <nav className="flex-1 p-4">
         <ul className="space-y-2">
-          {navItems.map((item) => (
+          {navItemsFinal.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
@@ -76,6 +100,21 @@ const Sidebar: React.FC = () => {
           <div>
             <p className="font-medium text-gray-800">{user?.name}</p>
             <p className="text-sm text-gray-500">{user?.role}</p>
+            {user?.city && <p className="text-xs text-gray-400">{user.city}</p>}
+            {typeof user?.isAvailable !== 'undefined' && (
+              <p className={`text-xs ${user?.isAvailable ? 'text-green-600' : 'text-gray-500'}`}>
+                {user?.isAvailable ? 'Available to donate' : 'Not available'}
+              </p>
+            )}
+            {user?.lastDonationDate && (() => {
+              try {
+                const d = parseISO(user.lastDonationDate!);
+                return isValid(d) ? <p className="text-xs text-gray-400">Last donation: {format(d, 'MMM yyyy')}</p> : null;
+              } catch { return null; }
+            })()}
+            {user?.preferredHospitalName && (
+              <p className="text-xs text-gray-400">Prefers: {user.preferredHospitalName}</p>
+            )}
           </div>
         </div>
         <button

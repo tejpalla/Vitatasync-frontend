@@ -1,4 +1,3 @@
-import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -30,38 +29,38 @@ function App() {
           } />
           
           <Route path="/requests" element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={["ADMIN", "PATIENT"]}>
               <RequestsPage />
             </ProtectedRoute>
           } />
 
           {/* Placeholder routes for future pages */}
           <Route path="/donors" element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={["ADMIN", "DONOR"]}>
               <Dashboard />
             </ProtectedRoute>
           } />
           
           <Route path="/responses" element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={["ADMIN", "DONOR"]}>
               <Dashboard />
             </ProtectedRoute>
           } />
           
           <Route path="/matching" element={
-            <ProtectedRoute>
+            <ProtectedRoute roles={["DONOR", "ADMIN"]}>
               <Dashboard />
             </ProtectedRoute>
           } />
           
           <Route path="/users" element={
-            <ProtectedRoute roles={['ADMIN']}>
+            <ProtectedRoute roles={["ADMIN"]}>
               <Dashboard />
             </ProtectedRoute>
           } />
           
           <Route path="/analytics" element={
-            <ProtectedRoute roles={['ADMIN']}>
+            <ProtectedRoute roles={["ADMIN"]}>
               <Dashboard />
             </ProtectedRoute>
           } />

@@ -198,6 +198,7 @@ const Register: React.FC = () => {
               >
                 <option value="DONOR">Donor</option>
                 <option value="PATIENT">Patient</option>
+                <option value="ADMIN">Admin</option>
               </select>
             </div>
           </div>

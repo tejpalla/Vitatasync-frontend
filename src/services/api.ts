@@ -53,6 +53,10 @@ export const authAPI = {
   
   login: (data: AuthRequest): Promise<AuthResponse> =>
     api.post('/auth/login', data).then(res => res.data),
+  
+  // Fetch currently authenticated user's profile (backend should expose this)
+  getProfile: (): Promise<AuthResponse> =>
+    api.get('/auth/me').then(res => res.data),
 };
 
 // User API
